@@ -7,60 +7,68 @@ API_KEY = os.environ.get("SERPAPI_KEY")
 
 
 def consultar_vuelos_lim_gig():
-  # 1. Definir la ventana móvil de anticipación (Ej: Vuelo programado siempre a 90 días de hoy)
+  # Ventana móvil constante de 90 días de anticipación
   dias_de_anticipacion = 90
   fecha_hoy_dt = datetime.now()
   fecha_vuelo_dt = fecha_hoy_dt + timedelta(days=dias_de_anticipacion)
 
-  # Formatear las fechas en texto plano (YYYY-MM-DD)
   fecha_consulta_str = fecha_hoy_dt.strftime("%Y-%m-%d")
   fecha_vuelo_str = fecha_vuelo_dt.strftime("%Y-%m-%d")
-
-  print(
-      f"Consultando vuelos para fecha: {fecha_vuelo_str} (con {dias_de_anticipacion}"
-      " días de anticipación)..."
-  )
 
   params = {
       "engine": "google_flights",
       "departure_id": "LIM",
       "arrival_id": "GIG",
-      "outbound_date": fecha_vuelo_str,  # Fecha móvil calculada automáticamente
+      "outbound_date": fecha_vuelo_str,
+      "type": "2",  # 2 = Solo ida (One way). Obligatorio si no hay fecha de retorno
       "currency": "USD",
-      "stops": "1",  # Solo vuelos directos
+      "stops": "1",  # 1 = Solo vuelos directos (Nonstop)
+      "hl": "es",
       "api_key": API_KEY,
   }
 
   search = GoogleSearch(params)
   results = search.get_dict()
 
-  vuelos_extraidos = []
-  best_flights = results.get("best_flights", [])
+  # Si SerpApi devuelve un mensaje de error, lo mostramos en los logs de GitHub Actions
+  if "error" in results:
+    print(f"Error reportado por SerpApi: {results['error']}")
 
-  if best_flights:
-    for vuelo in best_flights:
+  # Unir tanto los "mejores vuelos" como "otros vuelos" donde suelen caer las low-cost
+  todos_los_vuelos = results.get("best_flights", []) + results.get(
+      "other_flights", []
+  )
+  vuelos_extraidos = []
+
+  for vuelo in todos_los_vuelos:
+    tramos = vuelo.get("flights", [])
+
+    # Verificación estricta: 1 solo tramo garantiza que no hay escalas
+    if len(tramos) == 1:
       precio = vuelo.get("price")
-      extension_vuelo = vuelo.get("flights", [])
-      aerolineas = ", ".join(
-          [f.get("airline", "") for f in extension_vuelo]
-      )
+      aerolinea = tramos[0].get("airline", "Desconocida")
+      numero_vuelo = tramos[0].get("flight_number", "")
 
       vuelos_extraidos.append({
           "fecha_consulta": fecha_consulta_str,
           "fecha_vuelo": fecha_vuelo_str,
-          "aerolinea": aerolineas,
+          "aerolinea": aerolinea,
+          "numero_vuelo": numero_vuelo,
           "escala": "Directo",
           "precio_usd": precio,
           "origen": "LIM",
           "destino": "GIG",
       })
-  else:
+
+  # Si realmente no operan vuelos directos ese día de la semana (ej. algunas rutas operan solo ciertos días)
+  if not vuelos_extraidos:
     vuelos_extraidos.append({
         "fecha_consulta": fecha_consulta_str,
         "fecha_vuelo": fecha_vuelo_str,
-        "aerolinea": "Sin vuelos directos o consultando",
+        "aerolinea": "Sin vuelos directos este día",
+        "numero_vuelo": "-",
         "escala": "Directo",
-        "precio_usd": 0.0,
+        "precio_usd": None,
         "origen": "LIM",
         "destino": "GIG",
     })
@@ -70,17 +78,20 @@ def consultar_vuelos_lim_gig():
 
 if __name__ == "__main__":
   if not API_KEY:
-    print("Error: No se encontró la API Key.")
+    print("Error: No se encontró la API Key en los secretos.")
   else:
     df_nuevo = consultar_vuelos_lim_gig()
     archivo_csv = "historico_vuelos_lim_gig.csv"
 
     if os.path.exists(archivo_csv):
       df_historico = pd.read_csv(archivo_csv)
-      # Unimos el histórico con el nuevo registro diario evitando duplicados exactos
-      df_final = pd.concat([df_historico, df_nuevo]).drop_duplicates()
+      # Limpiar filas antiguas de prueba con precio 0.0 si existen
+      df_historico = df_historico[df_historico["precio_usd"] != 0.0]
+      df_final = pd.concat(
+          [df_historico, df_nuevo], ignore_index=True
+      ).drop_duplicates()
     else:
       df_final = df_nuevo
 
     df_final.to_csv(archivo_csv, index=False)
-    print("¡Histórico actualizado con fecha móvil correctamente!")
+    print(f"Proceso completado. Filas extraídas hoy: {len(df_nuevo)}")
