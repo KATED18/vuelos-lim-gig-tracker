@@ -3,19 +3,18 @@ import os
 import pandas as pd
 from serpapi import GoogleSearch
 
-# Tu API Key de SerpApi
-API_KEY = "e3d1f39474dd16eadca96bda2bc836f3b23a548336087723ded091a5bc6dbd12"
+# Lee la clave de forma segura desde los secretos de GitHub (o entorno local)
+API_KEY = os.environ.get("SERPAPI_KEY")
 
 
 def consultar_vuelos_lim_gig():
-  # Parámetros para la ruta Lima (LIM) a Río de Janeiro (GIG) - Vuelos Directos
   params = {
       "engine": "google_flights",
       "departure_id": "LIM",
       "arrival_id": "GIG",
-      "outbound_date": "2026-09-15",  # Puedes cambiar la fecha de vuelo que deseas monitorear
+      "outbound_date": "2026-09-15",
       "currency": "USD",
-      "stops": "1",  # 1 = Solo vuelos directos
+      "stops": "1",  # Solo vuelos directos
       "api_key": API_KEY,
   }
 
@@ -47,17 +46,20 @@ def consultar_vuelos_lim_gig():
 
 
 if __name__ == "__main__":
-  df_nuevo = consultar_vuelos_lim_gig()
-
-  if not df_nuevo.empty:
-    archivo_csv = "historico_vuelos_lim_gig.csv"
-    if os.path.exists(archivo_csv):
-      df_historico = pd.read_csv(archivo_csv)
-      df_final = pd.concat([df_historico, df_nuevo]).drop_duplicates()
-    else:
-      df_final = df_nuevo
-
-    df_final.to_csv(archivo_csv, index=False)
-    print("¡Datos reales extraídos y guardados con éxito en el histórico!")
+  if not API_KEY:
+    print("Error: No se encontró la API Key en las variables de entorno.")
   else:
-    print("No se encontraron resultados o hubo un error en la consulta.")
+    df_nuevo = consultar_vuelos_lim_gig()
+
+    if not df_nuevo.empty:
+      archivo_csv = "historico_vuelos_lim_gig.csv"
+      if os.path.exists(archivo_csv):
+        df_historico = pd.read_csv(archivo_csv)
+        df_final = pd.concat([df_historico, df_nuevo]).drop_duplicates()
+      else:
+        df_final = df_nuevo
+
+      df_final.to_csv(archivo_csv, index=False)
+      print("¡Datos reales extraídos y guardados con éxito en el histórico!")
+    else:
+      print("No se encontraron resultados o hubo un error en la consulta.")
