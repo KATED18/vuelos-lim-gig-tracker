@@ -34,6 +34,12 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add historico_vuelos_lim_gig.csv
-          git commit -m "Actualización automática de precios de vuelos [skip ci]" || echo "No hay cambios para commitear"
-          git push
+          
+          # Verificar si el archivo CSV realmente existe antes de agregarlo
+          if [ -f "historico_vuelos_lim_gig.csv" ]; then
+            git add historico_vuelos_lim_gig.csv
+            git commit -m "Actualización automática de precios de vuelos [skip ci]" || echo "No hay cambios nuevos"
+            git push
+          else
+            echo "El archivo CSV aún no fue generado por el script."
+          fi
