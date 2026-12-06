@@ -24,11 +24,13 @@ jobs:
           pip install -r requirements.txt
 
       - name: Ejecutar script de extracción de precios
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: python main.py
 
       - name: Guardar y actualizar el archivo CSV en el repositorio
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add historico_vuelos_lim_gig.csv
+          git add historico_vuelos_lim_gig.csv || true
           git diff --quiet && git diff --staged --quiet || (git commit -m "Actualización automática de precios de vuelos [skip ci]" && git push)
