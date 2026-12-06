@@ -1,3 +1,4 @@
-fecha_consulta,fecha_vuelo,aerolinea,escala,precio_usd,origen,destino
-2026-12-06,2026-08-10,Sin vuelos directos o consultando,Directo,0.0,LIM,GIG
-2026-12-06,2027-03-06,Sin vuelos directos o consultando,Directo,0.0,LIM,GIG
+fecha_consulta,fecha_vuelo,aerolinea,escala,precio_usd,origen,destino,numero_vuelo
+2026-12-06,2027-03-06,LATAM,Directo,349.0,LIM,GIG,LA 2414
+2026-12-06,2027-03-06,LATAM,Directo,349.0,LIM,GIG,LA 2404
+2026-12-06,2027-03-06,Sky Airline,Directo,,LIM,GIG,H2 5820
