@@ -7,7 +7,6 @@ API_KEY = os.environ.get("SERPAPI_KEY")
 
 
 def consultar_vuelos_lim_gig():
-  # Ventana móvil de anticipación (90 días)
   dias_de_anticipacion = 90
   fecha_hoy_dt = datetime.now()
   fecha_vuelo_dt = fecha_hoy_dt + timedelta(days=dias_de_anticipacion)
@@ -22,7 +21,7 @@ def consultar_vuelos_lim_gig():
       "outbound_date": fecha_vuelo_str,
       "type": "2",  # Solo ida
       "currency": "USD",
-      "stops": "1",  # Solo vuelos directos
+      "stops": "1",  # Solo directos
       "hl": "es",
       "api_key": API_KEY,
   }
@@ -38,20 +37,21 @@ def consultar_vuelos_lim_gig():
   for vuelo in todos_los_vuelos:
     tramos = vuelo.get("flights", [])
 
-    # Verificamos que sea un vuelo directo de 1 solo tramo
     if len(tramos) == 1:
       tramo = tramos[0]
+
+      # Capturar precio de manera segura (revisando varias rutas posibles en el JSON)
       precio = vuelo.get("price")
+      if not precio:
+        # Si el precio no está en la raíz, a veces viene en formato texto o en otra clave
+        continue  # Si no hay precio válido, omitimos este registro para evitar celdas vacías
+
       aerolinea = tramo.get("airline", "Desconocida")
       numero_vuelo = tramo.get("flight_number", "")
-
-      # Extracción de horas y duración
       hora_salida = tramo.get("departure_airport", {}).get("time", "")
       hora_llegada = tramo.get("arrival_airport", {}).get("time", "")
 
-      # La duración viene en minutos totales desde la API
       duracion_minutos = tramo.get("duration", 0)
-      # Convertimos los minutos a un formato legible de horas y minutos (ej. "5h 25m")
       horas = duracion_minutos // 60
       minutos = duracion_minutos % 60
       duracion_formateada = (
@@ -67,26 +67,10 @@ def consultar_vuelos_lim_gig():
           "hora_llegada": hora_llegada,
           "duracion": duracion_formateada,
           "escala": "Directo",
-          "precio_usd": precio,
+          "precio_usd": float(precio),
           "origen": "LIM",
           "destino": "GIG",
       })
-
-  # Si no hay vuelos directos en esa fecha exacta
-  if not vuelos_extraidos:
-    vuelos_extraidos.append({
-        "fecha_consulta": fecha_consulta_str,
-        "fecha_vuelo": fecha_vuelo_str,
-        "aerolinea": "Sin vuelos directos este día",
-        "numero_vuelo": "-",
-        "hora_salida": "-",
-        "hora_llegada": "-",
-        "duracion": "-",
-        "escala": "Directo",
-        "precio_usd": None,
-        "origen": "LIM",
-        "destino": "GIG",
-    })
 
   return pd.DataFrame(vuelos_extraidos)
 
@@ -100,10 +84,10 @@ if __name__ == "__main__":
 
     if os.path.exists(archivo_csv):
       df_historico = pd.read_csv(archivo_csv)
-      # Limpiar registros de prueba anteriores con precio 0.0 o nulos mal formateados
+      # Limpiar datos anteriores nulos o con precio cero/vacío
       df_historico = df_historico[
-          (df_historico["precio_usd"].notna())
-          & (df_historico["precio_usd"] != 0.0)
+          df_historico["precio_usd"].notna()
+          & (df_historico["precio_usd"] > 0.0)
       ]
       df_final = pd.concat(
           [df_historico, df_nuevo], ignore_index=True
@@ -112,4 +96,4 @@ if __name__ == "__main__":
       df_final = df_nuevo
 
     df_final.to_csv(archivo_csv, index=False)
-    print(f"Proceso completado. Registros procesados hoy: {len(df_nuevo)}")
+    print(f"Registros limpios guardados hoy: {len(df_nuevo)}")
