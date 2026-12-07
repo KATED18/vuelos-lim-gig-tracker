@@ -1,4 +1,6 @@
-fecha_consulta,fecha_vuelo,aerolinea,escala,precio_usd,origen,destino,numero_vuelo
-2026-12-06,2027-03-06,LATAM,Directo,349.0,LIM,GIG,LA 2414
-2026-12-06,2027-03-06,LATAM,Directo,349.0,LIM,GIG,LA 2404
-2026-12-06,2027-03-06,Sky Airline,Directo,,LIM,GIG,H2 5820
+fecha_consulta,fecha_vuelo,aerolinea,escala,precio_usd,origen,destino,numero_vuelo,hora_salida,hora_llegada,duracion
+2026-12-06,2027-03-06,LATAM,Directo,349.0,LIM,GIG,LA 2414,,,
+2026-12-06,2027-03-06,LATAM,Directo,349.0,LIM,GIG,LA 2404,,,
+2026-12-07,2027-03-07,LATAM,Directo,349.0,LIM,GIG,LA 2414,2027-03-07 09:25,2027-03-07 16:40,5h 15m
+2026-12-07,2027-03-07,LATAM,Directo,349.0,LIM,GIG,LA 2404,2027-03-07 23:10,2027-03-08 06:25,5h 15m
+2026-12-07,2027-03-07,Sky Airline,Directo,,LIM,GIG,H2 5820,2027-03-07 23:25,2027-03-08 07:00,5h 35m
